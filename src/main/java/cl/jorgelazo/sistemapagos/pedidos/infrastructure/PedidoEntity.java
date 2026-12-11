@@ -48,6 +48,14 @@ public class PedidoEntity {
         this.creadoEn = OffsetDateTime.now();
     }
 
+    public void marcarComoPagado() {
+        if (this.estado != EstadoPedido.CREADO) {
+            throw new cl.jorgelazo.sistemapagos.shared.exception.ReglaNegocioException(
+                    "El pedido " + this.id + " no puede pagarse porque está en estado " + this.estado);
+        }
+        this.estado = EstadoPedido.PAGADO;
+    }
+
     public Long getId() { return id; }
     public Long getClienteId() { return clienteId; }
     public BigDecimal getMonto() { return monto; }
