@@ -4,6 +4,8 @@ import cl.jorgelazo.sistemapagos.pedidos.api.CrearPedidoRequest;
 import cl.jorgelazo.sistemapagos.pedidos.api.PedidoResponse;
 import cl.jorgelazo.sistemapagos.pedidos.infrastructure.PedidoEntity;
 import cl.jorgelazo.sistemapagos.pedidos.infrastructure.PedidoRepository;
+import cl.jorgelazo.sistemapagos.shared.exception.RecursoNoEncontradoException;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,7 +33,7 @@ public class PedidoService {
     @Transactional(readOnly = true)
     public PedidoResponse buscarPorId(Long id) {
         PedidoEntity pedido = pedidoRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Pedido no encontrado: " + id));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Pedido no encontrado con ID: " + id));
         return PedidoResponse.desde(pedido);
     }
 }
