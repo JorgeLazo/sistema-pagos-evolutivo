@@ -11,3 +11,9 @@ spring:
       ddl-auto: validate
   flyway:
     enabled: true
+
+security:
+  jwt:
+    # Clave secreta en Base64 (mínimo 256 bits / 32 bytes para HMAC-SHA256)
+    secret-key: ${JWT_SECRET:c2lzdGVtYS1wYWdvcy1ldm9sdXRpdm8tY2xhdmUtc2VjcmV0YS1tdXktbGFyZ2EtMjAyNg==}
+    expiration-ms: 3600000 # 1 hora
