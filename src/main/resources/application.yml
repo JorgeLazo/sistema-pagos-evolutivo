@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: sistema-pagos-evolutivo
+  datasource:
+    url: jdbc:postgresql://localhost:5432/sistema_pagos
+    username: pagos_user
+    password: pagos_dev_password
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
