@@ -5,12 +5,18 @@ spring:
     url: jdbc:postgresql://localhost:5432/sistema_pagos
     username: pagos_user
     password: pagos_dev_password
+  rabbitmq:
+    host: ${SPRING_RABBITMQ_HOST:localhost}
+    port: ${SPRING_RABBITMQ_PORT:5672}
+    username: ${SPRING_RABBITMQ_USERNAME:pagos_rabbit}
+    password: ${SPRING_RABBITMQ_PASSWORD:pagos_rabbit_pass}
   jpa:
     open-in-view: false
     hibernate:
       ddl-auto: validate
   flyway:
     enabled: true
+
 
 security:
   jwt:

@@ -24,6 +24,15 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+      
+      rabbitmq:
+        image: rabbitmq:3.13-alpine
+        env:
+          RABBITMQ_DEFAULT_USER: pagos_rabbit
+          RABBITMQ_DEFAULT_PASS: pagos_rabbit_pass
+        ports:
+          - 5672:5672
+
 
     steps:
       - name: Checkout del código

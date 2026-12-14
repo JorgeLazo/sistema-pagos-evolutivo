@@ -16,6 +16,21 @@ services:
       timeout: 5s
       retries: 5
 
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: sistema-pagos-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: pagos_rabbit
+      RABBITMQ_DEFAULT_PASS: pagos_rabbit_pass
+    ports:
+      - "5672:5672"   # Puerto AMQP para Spring Boot
+      - "15672:15672" # Interfaz web de monitoreo
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
   backend:
     build:
       context: .
@@ -25,10 +40,16 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/sistema_pagos
       SPRING_DATASOURCE_USERNAME: pagos_user
       SPRING_DATASOURCE_PASSWORD: pagos_dev_password
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: pagos_rabbit
+      SPRING_RABBITMQ_PASSWORD: pagos_rabbit_pass
     ports:
       - "8080:8080"
     depends_on:
       postgres:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
 
   frontend:
