@@ -1,0 +1,74 @@
+<main class="container">
+  <header class="header">
+    <h1>💳 Sistema de Pagos Evolutivo</h1>
+    <span class="badge">Spring Boot 3 + Angular</span>
+  </header>
+
+  @if (mensaje()) {
+    <div class="alert success">{{ mensaje() }}</div>
+  }
+  @if (error()) {
+    <div class="alert error">{{ error() }}</div>
+  }
+
+  <!-- SECCIÓN 1: LOGIN JWT -->
+  @if (!api.estaAutenticado()) {
+    <section class="card">
+      <h2>1. Autenticación JWT</h2>
+      <p class="hint">Prueba con <b>jorge / Admin123!</b> (ADMIN) o <b>cliente / Cliente123!</b> (USER)</p>
+      <div class="form-row">
+        <input type="text" [(ngModel)]="username" placeholder="Usuario" />
+        <input type="password" [(ngModel)]="password" placeholder="Contraseña" />
+        <button (click)="iniciarSesion()">Ingresar</button>
+      </div>
+    </section>
+  } @else {
+    <div class="session-bar">
+      <span>Autenticado con JWT activo</span>
+      <button class="secondary" (click)="cerrarSesion()">Cerrar sesión</button>
+    </div>
+
+    <!-- SECCIÓN 2: CREAR PEDIDO -->
+    <section class="card">
+      <h2>2. Crear Pedido</h2>
+      <div class="form-row">
+        <label>Cliente ID: <input type="number" [(ngModel)]="clienteId" /></label>
+        <label>Monto: <input type="number" [(ngModel)]="monto" /></label>
+        <label>Moneda: <input type="text" [(ngModel)]="moneda" maxlength="3" /></label>
+        <button (click)="crearPedido()">Crear Pedido</button>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 3: PROCESAR PAGO IDEMPOTENTE -->
+    @if (pedidoActual(); as pedido) {
+      <section class="card">
+        <h2>3. Pedido #{{ pedido.id }} — Estado: <span class="status">{{ pedido.estado }}</span></h2>
+        <p>Monto a cobrar: <strong>{{ pedido.monto | number }} {{ pedido.moneda }}</strong></p>
+
+        <div class="idempotency-box">
+          <label>Header <code>Idempotency-Key</code>:</label>
+          <input type="text" [value]="idempotencyKey()" readonly />
+          <button class="secondary" (click)="generarNuevaLlave()">Nueva llave</button>
+        </div>
+
+        <button class="pay-btn" (click)="procesarPago()">Ejecutar Pago</button>
+        <p class="hint">
+          💡 <b>Prueba de entrevista:</b> Presiona "Ejecutar Pago" dos veces seguidas con la misma llave para ver la idempotencia en acción, o presiona "Nueva llave" y vuelve a pagar para ver el bloqueo <code>409 Conflict</code>.
+        </p>
+      </section>
+    }
+
+    <!-- RESULTADO DEL PAGO -->
+    @if (pagoActual(); as pago) {
+      <section class="card result">
+        <h3>Comprobante de Pago #{{ pago.id }}</h3>
+        <ul>
+          <li><b>Estado:</b> {{ pago.estado }}</li>
+          <li><b>Pedido ID:</b> {{ pago.pedidoId }}</li>
+          <li><b>Idempotency-Key:</b> <code>{{ pago.idempotencyKey }}</code></li>
+          <li><b>Fecha UTC:</b> {{ pago.creadoEn }}</li>
+        </ul>
+      </section>
+    }
+  }
+</main>
