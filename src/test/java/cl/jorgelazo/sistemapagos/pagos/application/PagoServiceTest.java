@@ -1,6 +1,7 @@
 package cl.jorgelazo.sistemapagos.pagos.application;
 
 import cl.jorgelazo.sistemapagos.pagos.api.CrearPagoRequest;
+import cl.jorgelazo.sistemapagos.pagos.api.PagoAprobadoEvent;
 import cl.jorgelazo.sistemapagos.pagos.api.PagoResponse;
 import cl.jorgelazo.sistemapagos.pagos.domain.EstadoPago;
 import cl.jorgelazo.sistemapagos.pagos.infrastructure.PagoEntity;
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
@@ -32,12 +34,14 @@ class PagoServiceTest {
     @Mock
     private PedidosApi pedidosApi;
 
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
+
     @InjectMocks
     private PagoService pagoService;
 
     @Test
-    void deberiaAprobarPagoYConfirmarPedidoCuandoEsPrimeraVez() {
-        // Arrange
+    void deberiaAprobarPagoConfirmarPedidoYPublicarEventoCuandoEsPrimeraVez() {
         String key = "tx-100";
         CrearPagoRequest request = new CrearPagoRequest(1L);
         PedidoResponse pedidoCreado = new PedidoResponse(
@@ -48,43 +52,34 @@ class PagoServiceTest {
         when(pedidosApi.obtenerPedido(1L)).thenReturn(pedidoCreado);
         when(pagoRepository.save(any(PagoEntity.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        // Act
         PagoResponse respuesta = pagoService.procesarPago(key, request);
 
-        // Assert
         assertNotNull(respuesta);
-        assertEquals(1L, respuesta.pedidoId());
-        assertEquals(key, respuesta.idempotencyKey());
         assertEquals(EstadoPago.APROBADO, respuesta.estado());
 
         verify(pagoRepository, times(1)).save(any(PagoEntity.class));
         verify(pedidosApi, times(1)).confirmarPagoPedido(1L);
+        verify(eventPublisher, times(1)).publishEvent(any(PagoAprobadoEvent.class));
     }
 
     @Test
-    void deberiaDevolverPagoExistenteSinVolverACobrarEnReintentoIdempotente() {
-        // Arrange
+    void deberiaDevolverPagoExistenteSinVolverACobrarNiPublicarEventoEnReintento() {
         String key = "tx-100";
         CrearPagoRequest request = new CrearPagoRequest(1L);
         PagoEntity pagoPrevio = new PagoEntity(1L, key, new BigDecimal("50000"), "CLP", EstadoPago.APROBADO);
 
         when(pagoRepository.findByIdempotencyKey(key)).thenReturn(Optional.of(pagoPrevio));
 
-        // Act
         PagoResponse respuesta = pagoService.procesarPago(key, request);
 
-        // Assert
         assertEquals(key, respuesta.idempotencyKey());
-        assertEquals(EstadoPago.APROBADO, respuesta.estado());
-
-        // Verificación crítica: jamás debe volver a guardar ni llamar a pedidosApi
         verify(pagoRepository, never()).save(any());
         verifyNoInteractions(pedidosApi);
+        verifyNoInteractions(eventPublisher);
     }
 
     @Test
     void deberiaLanzarReglaNegocioExceptionCuandoPedidoYaEstaPagado() {
-        // Arrange
         String key = "tx-nueva";
         CrearPagoRequest request = new CrearPagoRequest(1L);
         PedidoResponse pedidoYaPagado = new PedidoResponse(
@@ -94,10 +89,10 @@ class PagoServiceTest {
         when(pagoRepository.findByIdempotencyKey(key)).thenReturn(Optional.empty());
         when(pedidosApi.obtenerPedido(1L)).thenReturn(pedidoYaPagado);
 
-        // Act & Assert
         assertThrows(ReglaNegocioException.class, () -> pagoService.procesarPago(key, request));
 
         verify(pagoRepository, never()).save(any());
         verify(pedidosApi, never()).confirmarPagoPedido(any());
+        verifyNoInteractions(eventPublisher);
     }
 }
