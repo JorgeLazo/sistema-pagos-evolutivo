@@ -10,6 +10,7 @@ services:
       - "5432:5432"
     volumes:
       - postgres_pagos_data:/var/lib/postgresql/data
+      - ./docker/postgres/init-dbs.sql:/docker-entrypoint-initdb.d/init-dbs.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U pagos_user -d sistema_pagos"]
       interval: 5s
@@ -23,19 +24,19 @@ services:
       RABBITMQ_DEFAULT_USER: pagos_rabbit
       RABBITMQ_DEFAULT_PASS: pagos_rabbit_pass
     ports:
-      - "5672:5672"   # Puerto AMQP para Spring Boot
-      - "15672:15672" # Interfaz web de monitoreo
+      - "5672:5672"
+      - "15672:15672"
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 5s
       timeout: 5s
       retries: 5
 
-  backend:
+  pedidos-service:
     build:
-      context: .
+      context: ./pedidos-service
       dockerfile: Dockerfile
-    container_name: sistema-pagos-backend
+    container_name: pedidos-service
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/sistema_pagos
       SPRING_DATASOURCE_USERNAME: pagos_user
@@ -45,12 +46,50 @@ services:
       SPRING_RABBITMQ_USERNAME: pagos_rabbit
       SPRING_RABBITMQ_PASSWORD: pagos_rabbit_pass
     ports:
-      - "8080:8080"
+      - "8081:8081"
     depends_on:
       postgres:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+
+  pagos-service:
+    build:
+      context: ./pagos-service
+      dockerfile: Dockerfile
+    container_name: pagos-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/pagos_db
+      SPRING_DATASOURCE_USERNAME: pagos_user
+      SPRING_DATASOURCE_PASSWORD: pagos_dev_password
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: pagos_rabbit
+      SPRING_RABBITMQ_PASSWORD: pagos_rabbit_pass
+      PEDIDOS_SERVICE_URL: http://pedidos-service:8081
+    ports:
+      - "8082:8082"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      pedidos-service:
+        condition: service_started
+
+  api-gateway:
+    build:
+      context: ./api-gateway
+      dockerfile: Dockerfile
+    container_name: api-gateway
+    environment:
+      PEDIDOS_SERVICE_URL: http://pedidos-service:8081
+      PAGOS_SERVICE_URL: http://pagos-service:8082
+    ports:
+      - "8080:8080"
+    depends_on:
+      - pedidos-service
+      - pagos-service
 
   frontend:
     build:
@@ -60,7 +99,7 @@ services:
     ports:
       - "4200:80"
     depends_on:
-      - backend
+      - api-gateway
 
 volumes:
   postgres_pagos_data:

@@ -1,0 +1,30 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: pagos-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/pagos_db}
+    username: ${SPRING_DATASOURCE_USERNAME:pagos_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:pagos_dev_password}
+  rabbitmq:
+    host: ${SPRING_RABBITMQ_HOST:localhost}
+    port: ${SPRING_RABBITMQ_PORT:5672}
+    username: ${SPRING_RABBITMQ_USERNAME:pagos_rabbit}
+    password: ${SPRING_RABBITMQ_PASSWORD:pagos_rabbit_pass}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+servicios:
+  pedidos:
+    url: ${PEDIDOS_SERVICE_URL:http://localhost:8081}
+
+security:
+  jwt:
+    secret-key: ${JWT_SECRET:c2lzdGVtYS1wYWdvcy1ldm9sdXRpdm8tY2xhdmUtc2VjcmV0YS1tdXktbGFyZ2EtMjAyNg==}
+    expiration-ms: 3600000
