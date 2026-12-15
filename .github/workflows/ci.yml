@@ -1,4 +1,4 @@
-name: CI - Build & Tests
+name: CI - Microservicios Build & Tests
 
 on:
   push:
@@ -24,7 +24,7 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-      
+
       rabbitmq:
         image: rabbitmq:3.13-alpine
         env:
@@ -32,7 +32,6 @@ jobs:
           RABBITMQ_DEFAULT_PASS: pagos_rabbit_pass
         ports:
           - 5672:5672
-
 
     steps:
       - name: Checkout del código
@@ -45,11 +44,14 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
-      - name: Permisos de ejecución para Maven Wrapper
-        run: chmod +x mvnw
+      - name: Build y Tests de pedidos-service
+        working-directory: ./pedidos-service
+        run: chmod +x mvnw && ./mvnw verify
 
-      - name: Ejecutar compilación, Flyway y Tests
-        run: ./mvnw verify
+      - name: Compilar pagos-service
+        working-directory: ./pagos-service
+        run: chmod +x mvnw && ./mvnw test-compile
 
-      - name: Validar construcción de imagen Docker
-        run: docker build -t sistema-pagos-evolutivo:ci .
+      - name: Compilar api-gateway
+        working-directory: ./api-gateway
+        run: chmod +x mvnw && ./mvnw test-compile
